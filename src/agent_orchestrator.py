@@ -190,21 +190,11 @@ def _update_workflow_state(session_id: str, updates: dict,
             )
             return _read_workflow_state(session_id)
 
-        except dynamodb.meta.client.exceptions.ConditionalCheckFailedException:
-            if attempt == max_retries - 1:
-                raise RuntimeError(
-                    f"WorkflowState update failed after {max_retries} retries "
-                    f"(session: {session_id}). Too many concurrent writes."
-                )
-            logger.warning(
-                f"WorkflowState version conflict on attempt {attempt+1}, retrying..."
-            )
-            current = _read_workflow_state(session_id)
-            if current:
-                expected_version = int(current['version'])
-            time.sleep(0.1 * (attempt + 1))
-
-    raise RuntimeError("WorkflowState update: unexpected exit from retry loop")
+        except dynamodb.meta.client.exceptions.ConditionalCheckFailedException as exc:
+            raise RuntimeError(
+                f"WorkflowState version conflict for session {session_id}: "
+                f"expected version {expected_version}."
+            ) from exc
 
 
 # ═══════════════════════════════════════════════════════
@@ -841,16 +831,34 @@ def build_orchestrator_agent(
         except dynamodb.meta.client.exceptions.ConditionalCheckFailedException:
             return _read_workflow_state(session_id) or {}
 
-    def _persist_agent_result(session_id: str, customer_id: str, column: str, text: str) -> int:
-        """Read current version and write one agent's output with optimistic locking."""
-        current = _ensure_workflow_state(session_id, customer_id)
-        expected_version = int(current.get('version', 0))
-        _update_workflow_state(
+    def _format_workflow_context(state: dict) -> str:
+        """Format existing specialist outputs from WorkflowState for downstream workers."""
+        parts = []
+        for col in ('inventory_agent', 'policy_agent', 'refund_agent'):
+            if col in state and state[col]:
+                parts.append(f"[{col}]\n{state[col]}")
+        return "\n\n".join(parts) if parts else "None yet."
+
+    def _persist_agent_result(
+        session_id: str,
+        column: str,
+        text: str,
+        expected_version: int,
+    ) -> dict:
+        """Write one agent's output using the pre-invocation expected_version."""
+        updated = _update_workflow_state(
             session_id,
             updates={column: text},
             expected_version=expected_version,
+            max_retries=1,
         )
-        return expected_version
+        if not updated or int(updated.get('version', -1)) != expected_version + 1:
+            actual_version = updated.get('version') if updated else None
+            raise RuntimeError(
+                f"WorkflowState version did not advance as expected for session {session_id}: "
+                f"expected {expected_version + 1}, got {actual_version}."
+            )
+        return updated
 
     @tool
     def route_to_inventory_agent(session_id: str, customer_id: str, request: str) -> str:
@@ -866,19 +874,27 @@ def build_orchestrator_agent(
         Returns:
             Inventory facts retrieved by the InventoryAgent
         """
-        _ensure_workflow_state(session_id, customer_id)
+        state = _ensure_workflow_state(session_id, customer_id)
+        expected_version = int(state.get('version', 0))
+        prior_context = _format_workflow_context(state)
         trace.step_start('inventory_agent')
         trace.agent_section('INVENTORY AGENT')
         worker_prompt = (
             f"Session ID: {session_id}\n"
             f"Customer ID: {customer_id}\n"
-            f"Customer Request: {request}\n\n"
+            f"Customer Request: {request}\n"
+            f"Current Workflow Context:\n{prior_context}\n\n"
             "Retrieve the relevant order details and customer tier from DynamoDB. "
             "Report verified facts only."
         )
         result_text = _strip_xml_tags(str(inventory_agent(worker_prompt)))
-        old_version = _persist_agent_result(session_id, customer_id, 'inventory_agent', result_text)
-        trace.step_done('inventory_agent', old_version)
+        _persist_agent_result(
+            session_id,
+            'inventory_agent',
+            result_text,
+            expected_version=expected_version,
+        )
+        trace.step_done('inventory_agent', expected_version)
         return result_text
 
     @tool
@@ -895,17 +911,26 @@ def build_orchestrator_agent(
             Policy information retrieved and synthesized by PolicyAgent
         """
         state = _ensure_workflow_state(session_id, 'UNKNOWN')
+        expected_version = int(state.get('version', 0))
         customer_id = state.get('customer_id', 'UNKNOWN')
+        prior_context = _format_workflow_context(state)
         trace.step_start('policy_agent')
         trace.agent_section('POLICY AGENT')
         worker_prompt = (
             f"Session ID: {session_id}\n"
-            f"Customer Policy Question: {request}\n\n"
+            f"Customer ID: {customer_id}\n"
+            f"Customer Policy Question: {request}\n"
+            f"Current Workflow Context:\n{prior_context}\n\n"
             "Search all policy knowledge bases in parallel and synthesize a grounded answer."
         )
         result_text = _strip_xml_tags(str(policy_agent(worker_prompt)))
-        old_version = _persist_agent_result(session_id, customer_id, 'policy_agent', result_text)
-        trace.step_done('policy_agent', old_version)
+        _persist_agent_result(
+            session_id,
+            'policy_agent',
+            result_text,
+            expected_version=expected_version,
+        )
+        trace.step_done('policy_agent', expected_version)
         return result_text
 
     @tool
@@ -922,19 +947,27 @@ def build_orchestrator_agent(
         Returns:
             Refund decision from the RefundAgent
         """
-        _ensure_workflow_state(session_id, customer_id)
+        state = _ensure_workflow_state(session_id, customer_id)
+        expected_version = int(state.get('version', 0))
+        prior_context = _format_workflow_context(state)
         trace.step_start('refund_agent')
         trace.agent_section('REFUND AGENT')
         worker_prompt = (
             f"Session ID: {session_id}\n"
             f"Customer ID: {customer_id}\n"
-            f"Return/Refund Request: {request}\n\n"
+            f"Return/Refund Request: {request}\n"
+            f"Current Workflow Context:\n{prior_context}\n\n"
             "First read the inventory context for this session, then evaluate return eligibility "
             "and initiate the refund only if the order is eligible."
         )
         result_text = _strip_xml_tags(str(refund_agent(worker_prompt)))
-        old_version = _persist_agent_result(session_id, customer_id, 'refund_agent', result_text)
-        trace.step_done('refund_agent', old_version)
+        _persist_agent_result(
+            session_id,
+            'refund_agent',
+            result_text,
+            expected_version=expected_version,
+        )
+        trace.step_done('refund_agent', expected_version)
         return result_text
 
     @tool
@@ -952,19 +985,27 @@ def build_orchestrator_agent(
         Returns:
             Final customer-facing response drafted by CommunicationAgent
         """
-        _ensure_workflow_state(session_id, customer_id)
+        state = _ensure_workflow_state(session_id, customer_id)
+        expected_version = int(state.get('version', 0))
+        prior_context = _format_workflow_context(state)
         trace.step_start('communication_agent')
         trace.agent_section('COMMUNICATION AGENT')
         worker_prompt = (
             f"Session ID: {session_id}\n"
             f"Customer ID: {customer_id}\n"
-            f"Customer Request / Context: {original_request}\n\n"
+            f"Customer Request / Context: {original_request}\n"
+            f"Current Workflow Context:\n{prior_context}\n\n"
             "Read the full workflow context for this session and compose the final, "
             "empathetic customer-facing response."
         )
         result_text = _strip_xml_tags(str(communication_agent(worker_prompt)))
-        old_version = _persist_agent_result(session_id, customer_id, 'communication_agent', result_text)
-        trace.step_done('communication_agent', old_version)
+        _persist_agent_result(
+            session_id,
+            'communication_agent',
+            result_text,
+            expected_version=expected_version,
+        )
+        trace.step_done('communication_agent', expected_version)
         return result_text
 
     @tool
