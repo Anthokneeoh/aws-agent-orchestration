@@ -1,0 +1,21 @@
+# NovaMart Phase 6 — System Verification Summary
+
+- **AWS Account / Region / Profile:** `002144744594` / `us-east-1` / `udacity`
+- **Automated Test Suite (`tests/test_agent.py all`):** **120 / 120 pts (100%)**
+  - Task 2 (Multi-Agent Graph): `40 / 40`
+  - Task 3 (Guardrail & AgentCore Runtime): `20 / 20`
+  - Task 4 (AgentCore Memory): `15 / 15`
+  - Task 5 (Bedrock Knowledge Bases & Parallel RAG): `25 / 25`
+  - Task 6 (CloudWatch & X-Ray Observability): `20 / 20`
+- **Guardrail Validation (`ked2odschi8j` v1, `apply_guardrail`):**
+  - Arithmetic input & output: `NONE` (ALLOWED)
+  - Competitor products, pricing negotiations, legal threats, credit card, SSN, profanity: `GUARDRAIL_INTERVENED` (BLOCKED)
+  - Email & phone (`OUTPUT`): `GUARDRAIL_INTERVENED` (ANONYMIZED to `{EMAIL}` / `{PHONE}`)
+- **Knowledge Bases:** `2VFECSJ0JQ` (Returns), `S8FXJGJIHX` (Shipping), `ZELWJZBQMJ` (Warranty) — all `ACTIVE`, 6/6 documents indexed, parallel retrieval verified in `7.4s` (`test_5_4`) and `10.4s` (Scenario 2).
+- **AgentCore Memory:** `udacity_agentcore_memory-gAoN8W60If` — `ACTIVE`, `SessionSummary` (`SUMMARIZATION`), `/summaries/{actorId}/{sessionId}`, 7-day expiry. *(Note: The starter `agent_orchestrator.py` provisions and verifies the Memory resource per Task 4 rubric, while runtime turn state is persisted in DynamoDB `WorkflowStateTable`; no runtime `CreateEvent`/`RetrieveMemoryRecords` calls are wired in the starter orchestration loop.)*
+- **CloudWatch & X-Ray Telemetry:**
+  - `/aws/bedrock/agentcore/udacity-agentcore`: active `local/...` and `agentcore-runtime/...` log streams.
+  - `/aws/bedrock-agentcore/runtimes/udacity_agentcore_runtime-w8IBJH9qv7-DEFAULT`: active runtime log stream for session `f127f209`.
+  - X-Ray Transaction Search: `Destination=CloudWatchLogs`, `Status=ACTIVE`, `Default=100%`, `aws/spans` active.
+  - X-Ray Traces: 4 traces ingested and reconciled via `batch_get_traces` (`1-6b0cfa63-387e485de863617c6855fbb2` = local `ORD-27176` return; `1-6b0cfa93-013ce2a36cb04783e6ce646b` = local Premium policy; `1-6b0cfaba-f14bb0df738b05e4b2a20bf7` = local arithmetic; `1-6b0cfae6-dbddf5209cf54d41415d2287` = deployed Runtime `invoke` Premium policy); Service Graph confirmed all 8 service nodes + `Client`.
+  - X-Ray Screenshots: `xray-service-map.png` (canonical full zoomed-out AWS Console Trace Map showing all 9 nodes) and `xray-service-map-01.png` (zoomed-in detail view of `NovaMart-Orchestrator` and Knowledge Base nodes).

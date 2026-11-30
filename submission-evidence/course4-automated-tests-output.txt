@@ -1,0 +1,159 @@
+
+[1m[96m───────────────────────────────────────────────────────[0m
+[1m[96m  Task 2 - Multi-Agent Orchestration[0m
+[1m[96m───────────────────────────────────────────────────────[0m
+  [92m✓ PASS[0m [+5pts] build_inventory_agent() returns an Agent object
+  [92m✓ PASS[0m [+5pts] InventoryAgent has 3 tools (3 found)
+  [92m✓ PASS[0m [+5pts] build_policy_agent() returns an Agent object
+  [92m✓ PASS[0m [+5pts] PolicyAgent has 1 tool (1 found)
+  [92m✓ PASS[0m [+5pts] build_orchestrator_agent() returns an Agent object
+  [92m✓ PASS[0m [+5pts] OrchestratorAgent has 5 routing tools (5 found)
+  [92m✓ PASS[0m [+5pts] OrchestratorAgent uses config.ORCHESTRATOR_MODEL_ID (Claude Haiku 4.5 - correct for routing)
+  [92m✓ PASS[0m [+5pts] Worker agents use config.WORKER_MODEL_ID (Claude Sonnet 4.5 - correct for reasoning)
+  [92m✓ PASS[0m [+0pts] build_policy_agent() runs the retrievers with ThreadPoolExecutor
+
+[1m[96m───────────────────────────────────────────────────────[0m
+[1m[96m  Task 3 - AgentCore Deployment + Guardrails[0m
+[1m[96m───────────────────────────────────────────────────────[0m
+  [92m✓ PASS[0m [+5pts] Guardrail 'udacity-agentcore-guardrail' exists in Bedrock
+  [92m✓ PASS[0m [+5pts] Guardrail content, PII, topic and word policies match the specification
+  [92m✓ PASS[0m [+3pts] Guardrail version 1 is published and READY
+  [92m✓ PASS[0m [+7pts] AgentCore Runtime is READY (PUBLIC / HTTP) with guardrail + KB environment variables
+
+[1m[96m───────────────────────────────────────────────────────[0m
+[1m[96m  Task 4 - Memory[0m
+[1m[96m───────────────────────────────────────────────────────[0m
+  [92m✓ PASS[0m [+5pts] AgentCore Memory udacity_agentcore_memory-gAoN8W60If is ACTIVE
+  [92m✓ PASS[0m [+5pts] Memory uses the SESSION_SUMMARY (summaryMemoryStrategy) strategy
+  [92m✓ PASS[0m [+5pts] Memory eventExpiryDuration is 7 days
+
+[1m[96m───────────────────────────────────────────────────────[0m
+[1m[96m  Task 5 - Bedrock Knowledge Bases[0m
+[1m[96m───────────────────────────────────────────────────────[0m
+  [92m✓ PASS[0m [+5pts] RETURNS_KB_ID is set in environment (2VFECSJ0JQ)
+  [92m✓ PASS[0m [+0pts] Returns Knowledge Base is ACTIVE
+  [92m✓ PASS[0m [+0pts] Returns KB uses amazon.titan-embed-text-v2:0
+  [92m✓ PASS[0m [+0pts] Returns KB data source has a completed sync
+  [92m✓ PASS[0m [+5pts] SHIPPING_KB_ID is set in environment (S8FXJGJIHX)
+  [92m✓ PASS[0m [+0pts] Shipping Knowledge Base is ACTIVE
+  [92m✓ PASS[0m [+0pts] Shipping KB uses amazon.titan-embed-text-v2:0
+  [92m✓ PASS[0m [+0pts] Shipping KB data source has a completed sync
+  [92m✓ PASS[0m [+5pts] WARRANTY_KB_ID is set in environment (ZELWJZBQMJ)
+  [92m✓ PASS[0m [+0pts] Warranty Knowledge Base is ACTIVE
+  [92m✓ PASS[0m [+0pts] Warranty KB uses amazon.titan-embed-text-v2:0
+  [92m✓ PASS[0m [+0pts] Warranty KB data source has a completed sync
+  [92m✓ PASS[0m [+5pts] All three Knowledge Bases return passages for a policy question
+    [PARALLEL RETRIEVAL - START]  Spawning 3 sub-agents concurrently via ThreadPoolExecutor
+    ──────────────────────────────────────────────────────
+    +-- [SUB-AGENT 01]  ReturnsRetriever   KB-ID: 2VFECSJ0JQ
+    +-- [SUB-AGENT 02]  ShippingRetriever  KB-ID: S8FXJGJIHX
+    +-- [SUB-AGENT 03]  WarrantyRetriever  KB-ID: ZELWJZBQMJ
+    Retrieving in parallel... (sub-agent output suppressed - clean results printed sequentially after [END])
+
+Tool #1: retrieve_shipping_policy
+
+Tool #1: retrieve_returns_policy
+
+Tool #1: retrieve_warranty_policy
+Based on the retrieved shipping policy information:
+
+## Premium Customer Return Window
+**60 days** - Premium tier customers receive anBased extended 60-day return window (compared to theBased on the NovaMart Warranty Policy, here's the information for premium customers:
+
+**Return Window for Premium Customers:**
+- **60  standard 30-day window for Standard tier customers).
+
+## Warranty Coverage
+**3-year warranty on electronics** - Premium tier customers receive an extended 3-year warranty on electronics on NovaMart's Returns Policy, here's the information you requested:
+
+**Premium Customer Return Window:**
+- **60 days** from deliverydays** - Premium tier customers receive an extended 60-day return window (compared for most items
+
+**Warranty Coverage:**
+- **3-year warranty** on electronics for Premium customers (compared to the standard 1-year warranty for Standard tier customers).
+
+### Additional Premium Tier Benefits:
+- Free expedited shipping on all orders
+- to 30 days for Standard customers)
+
+**Warranty Length for Premium Customers:**
+- **3 years** - Premium tier customers automatically Priority customer support with response within 4 hours
+- Early access to sales and new product launches
+- Dedicated account manager for orders over $500
+
+**Note:** To
+
+For comparison, Standard tier customers receive:
+- 30-day return window
+- 1-year warranty on electronics
+
+** receive a 3-year warranty on all electronics (compared to the standard 1-year warranty for most products or qualify for Premium tier, customers must spend $500+ in a calendar year OR place 20+ orders in a calendar year. Customers are automatically upgraded when they meet these thresholds.Premium Tier Requirements:**
+To qualify for Premium status, customers must either:
+- Spend $500+ in a calendar year, 2-year warranty for electronics)
+
+**Additional Premium Benefits:**
+Premium tier status OR
+- Place 20+ orders in a calendar year
+
+Customers are automatically upgraded when they meet these thresholds, and tier status is evaluated on a rolling 12-month basis. is achieved by spending $500+ in a calendar year OR placing 20+ orders in a calendar year. Along with the extended return window and warranty, Premium customers also receive:
+- Free expedited shipping on all orders
+- Priority customer support (response within 4 hours)
+- Early access to sales and new product launches
+- Dedicated account manager for orders over $500    ──────────────────────────────────────────────────────
+    [PARALLEL RETRIEVAL - END]  All 3 KBs responded  Elapsed: 7.4s
+
+    [SUB-AGENT 01]  ReturnsRetriever   KB: 2VFECSJ0JQ
+      | Based on NovaMart's Returns Policy, here's the information you requested:
+      | **Premium Customer Return Window:**
+      | - **60 days** from delivery for most items
+      | **Warranty Coverage:**
+      | - **3-year warranty** on electronics for Premium customers
+      | For comparison, Standard tier customers receive:
+      | - 30-day return window
+      | - 1-year warranty on electronics
+      | **Premium Tier Requirements:**
+      | To qualify for Premium status, customers must either:
+      | - Spend $500+ in a calendar year, OR
+      | - Place 20+ orders in a calendar year
+      | Customers are automatically upgraded when they meet these thresholds, and tier status is evaluated on a rolling 12-month basis.
+
+    [SUB-AGENT 02]  ShippingRetriever  KB: S8FXJGJIHX
+      | Based on the retrieved shipping policy information:
+      | ## Premium Customer Return Window
+      | **60 days** - Premium tier customers receive an extended 60-day return window (compared to the standard 30-day window for Standard tier customers).
+      | ## Warranty Coverage
+      | **3-year warranty on electronics** - Premium tier customers receive an extended 3-year warranty on electronics (compared to the standard 1-year warranty for Standard tier customers).
+      | ### Additional Premium Tier Benefits:
+      | - Free expedited shipping on all orders
+      | - Priority customer support with response within 4 hours
+      | - Early access to sales and new product launches
+      | - Dedicated account manager for orders over $500
+      | **Note:** To qualify for Premium tier, customers must spend $500+ in a calendar year OR place 20+ orders in a calendar year. Customers are automatically upgraded when they meet these thresholds.
+
+    [SUB-AGENT 03]  WarrantyRetriever  KB: ZELWJZBQMJ
+      | Based on the NovaMart Warranty Policy, here's the information for premium customers:
+      | **Return Window for Premium Customers:**
+      | - **60 days** - Premium tier customers receive an extended 60-day return window (compared to 30 days for Standard customers)
+      | **Warranty Length for Premium Customers:**
+      | - **3 years** - Premium tier customers automatically receive a 3-year warranty on all electronics (compared to the standard 1-year warranty for most products or 2-year warranty for electronics)
+      | **Additional Premium Benefits:**
+      | Premium tier status is achieved by spending $500+ in a calendar year OR placing 20+ orders in a calendar year. Along with the extended return window and warranty, Premium customers also receive:
+      | - Free expedited shipping on all orders
+      | - Priority customer support (response within 4 hours)
+      | - Early access to sales and new product launches
+      | - Dedicated account manager for orders over $500
+  [92m✓ PASS[0m [+5pts] search_all_policies() returned combined results from the three retrievers (7.4s)
+
+[1m[96m───────────────────────────────────────────────────────[0m
+[1m[96m  Task 6 - Observability[0m
+[1m[96m───────────────────────────────────────────────────────[0m
+  [92m✓ PASS[0m [+10pts] CloudWatch logging enabled at INFO level → /aws/bedrock/agentcore/udacity-agentcore
+  [96mℹ INFO[0m no agent log events yet - run `python src/agent_orchestrator.py test`
+  [92m✓ PASS[0m [+10pts] X-Ray tracing enabled: 100% sampling, Transaction Search → CloudWatch Logs (ACTIVE)
+  [96mℹ INFO[0m no NovaMart traces in X-Ray yet - run `python src/agent_orchestrator.py test` (or `invoke`) and wait ~60 s
+
+═══════════════════════════════════════════════════════
+  [1mScore: [92m120/120 pts (100%)[0m
+═══════════════════════════════════════════════════════
+
+  [92m[1m🎉 Perfect score! All tasks complete.[0m
